@@ -6,7 +6,10 @@ unset FZF_DEFAULT_OPTS
 
 # Fuzzy-pick a tmux session, most recently used first.
 # Inside tmux: switch-client. Outside: attach.
-current="$(tmux display-message -p '#{session_name}' 2>/dev/null || true)"
+current=""
+if [[ -n "${TMUX:-}" ]]; then
+    current="$(tmux display-message -p '#{session_name}' 2>/dev/null || true)"
+fi
 
 target="$(
     tmux list-sessions -F '#{session_activity}'$'\t''#{session_name}'$'\t''#{session_windows}'$'\t''#{session_attached}' \
