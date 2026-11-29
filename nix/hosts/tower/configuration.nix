@@ -29,6 +29,16 @@
       "i2c-piix4"
     ];
 
+    users.users.${config.variables.global.username}.extraGroups = [ "dialout" ];
+    services.udev.extraRules = ''
+      SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0660", GROUP="dialout"
+    '';
+    networking.modemmanager.enable = false;
+
+    networking.firewall.extraCommands = ''
+      iptables -A nixos-fw -s 192.168.0.0/24 -p udp -m multiport --sports 8134,54982,48123,39001,44044,59678 -j nixos-fw-accept
+    '';
+
     fileSystems."/data" = {
       device = "/dev/disk/by-uuid/e84257a9-d2f0-47c3-9f1f-79dbd375f147";
       fsType = "ext4";

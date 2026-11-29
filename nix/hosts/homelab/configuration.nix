@@ -23,6 +23,7 @@
       adguard.enable = true;
       audiobookshelf.enable = true;
       bazarr.enable = true;
+      calibre.enable = true;
       caddy = {
         enable = true;
         address = "192.168.0.101";

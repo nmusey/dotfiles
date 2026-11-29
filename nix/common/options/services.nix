@@ -21,6 +21,18 @@
       default = true;
       description = "enable bluetooth server";
     };
+    calibre = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "enable Calibre-Web with Kobo sync, serving the syncthing-shared calibre library";
+      };
+      library = lib.mkOption {
+        type = lib.types.str;
+        default = "/srv/Documents/Calibre";
+        description = "calibre library shared between machines over syncthing";
+      };
+    };
     caddy = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -299,6 +311,7 @@
     ../services/bazarr.nix
     ../services/bluetooth.nix
     ../services/caddy.nix
+    ../services/calibre.nix
     ../services/dlna.nix
     ../services/docker.nix
     ../services/forgejo.nix
