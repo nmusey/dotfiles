@@ -39,6 +39,37 @@ RowLayout {
 
     spacing: 4
 
+    readonly property var layoutIcons: ({
+        "dwindle": "󰕴",
+        "scrolling": "󰕬",
+        "monocle": "󰖯",
+        "master": "󰕮"
+    })
+
+    readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
+    readonly property string tiledLayout: {
+        const ws = monitor ? monitor.activeWorkspace : null;
+        return (ws && ws.lastIpcObject && ws.lastIpcObject.tiledLayout) || "";
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name.startsWith("workspace") || event.name === "focusedmon"
+                    || event.name === "configreloaded")
+                Hyprland.refreshWorkspaces();
+        }
+    }
+
+    Text {
+        visible: root.tiledLayout !== ""
+        rightPadding: 4
+        font.family: Theme.fontFamily
+        font.pixelSize: Theme.iconFontSize
+        color: Theme.foreground
+        text: root.layoutIcons[root.tiledLayout] || root.tiledLayout
+    }
+
     Repeater {
         model: {
             const arr = Hyprland.workspaces.values.slice();

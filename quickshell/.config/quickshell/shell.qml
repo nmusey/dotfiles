@@ -1,6 +1,13 @@
 import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
 
 ShellRoot {
+    IpcHandler {
+        target: "hyprlayout"
+        function refresh(): void { Hyprland.refreshWorkspaces(); }
+    }
+
     Variants {
         model: Quickshell.screens
 

@@ -78,6 +78,8 @@ hl.bind("SUPER + TAB", function()
 	else
 		hl.workspace_rule({ workspace = tostring(workspace.id), layout = next_layout })
 	end
+
+	hl.dispatch(hl.dsp.exec_cmd("qs ipc call hyprlayout refresh"))
 end)
 
 local function layout_bind(bind_table, fallback)
