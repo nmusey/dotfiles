@@ -41,6 +41,8 @@
       hyprshutdown
       grim
       slurp
+      jq
+      libnotify
       mako
       fuzzel
       bemoji

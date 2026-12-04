@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+# usage: fit-float [x y w h]
+# fits the most recently focused visible floating window to a region,
+# selected with slurp when no geometry is given
+
+if [[ $# -eq 4 ]]; then
+    read -r x y w h <<<"$*"
+else
+    region=$(slurp -f "%x %y %w %h") || exit 1
+    read -r x y w h <<<"$region"
+fi
+
+visibleWorkspaces=$(hyprctl monitors -j | jq '[.[] | .activeWorkspace.id, .specialWorkspace.id]')
+
+address=$(
+    hyprctl clients -j | jq -r --argjson ws "$visibleWorkspaces" '
+        [.[] | select(.floating and .mapped and (.hidden | not) and (.workspace.id as $id | $ws | index($id)))]
+        | min_by(.focusHistoryID) | .address // empty
+    '
+)
+
+if [[ -z "$address" ]]; then
+    notify-send "fit-float" "no visible floating window" 2>/dev/null
+    exit 1
+fi
+
+border=$(hyprctl getoption general:border_size -j | jq '.int')
+
+innerW=$((w - 2 * border))
+innerH=$((h - 2 * border))
+((innerW < 1)) && innerW=1
+((innerH < 1)) && innerH=1
+
+target="window = 'address:$address'"
+goalX=$((x + border))
+goalY=$((y + border))
+
+hyprctl eval "hl.dispatch(hl.dsp.window.resize({ x = $innerW, y = $innerH, $target }))" >/dev/null
+
+# min size clamping lands after the resize and recenters the window, so re-anchor until it sticks
+for _ in $(seq 1 10); do
+    sleep 0.02
+    hyprctl eval "hl.dispatch(hl.dsp.window.move({ x = $goalX, y = $goalY, $target }))" >/dev/null
+    at=$(hyprctl clients -j | jq -r --arg a "$address" '.[] | select(.address == $a) | .at | join(" ")')
+    [[ "$at" == "$goalX $goalY" ]] && break
+done

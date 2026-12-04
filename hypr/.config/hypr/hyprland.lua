@@ -10,6 +10,7 @@ local bindings = {
     ["SHIFT + u"] = hl.dsp.exec_cmd("sh -c 'for _ in $(seq 1 20); do makoctl restore; done'"),
 
     ["SHIFT + w"] = hl.dsp.exec_cmd("~/.local/bin/waypaper change"),
+    ["CTRL + f"] = hl.dsp.exec_cmd("~/.local/bin/fit-float"),
 
     ["e"]         = hl.dsp.window.fullscreen(),
     ["f"]         = hl.dsp.window.float(),
@@ -39,7 +40,7 @@ bindings["0"] = hl.dsp.focus({ workspace = "10" })
 bindings["SHIFT + 0"] = hl.dsp.window.move({ workspace = "10" })
 
 local mouse_binds = {
-    ["mouse:272"] = hl.dsp.window.drag(),
+    ["mouse:274"] = hl.dsp.window.drag(),
     ["mouse:273"] = hl.dsp.window.resize(),
 }
 
@@ -53,7 +54,7 @@ for button, action in pairs(mouse_binds) do
 end
 
 hl.bind("SUPER + TAB", function()
-    local layouts     = { "dwindle", "scrolling", "monocle" }
+    local layouts     = { "dwindle", "scrolling", "monocle", "master" }
     local workspace   = hl.get_active_workspace()
 	if hl.get_active_special_workspace() then
 		workspace = hl.get_active_special_workspace()
