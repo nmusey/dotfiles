@@ -42,30 +42,6 @@ in
 
     networking.firewall.allowedTCPPorts = [ port ];
 
-    systemd.services.nordvpn-allowlist-wayvnc = lib.mkIf config.modules.services.nordvpn.enable {
-      description = "Allowlist the wayvnc port in NordVPN";
-      wantedBy = [ "multi-user.target" ];
-      wants = [ "nordvpnd.service" ];
-      after = [ "nordvpnd.service" ];
-      path = [ config.services.nordvpn.package ];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        User = config.variables.global.username;
-      };
-      script = ''
-        for _ in $(seq 30); do
-          if out=$(nordvpn allowlist add port ${toString port} protocol TCP 2>&1); then
-            exit
-          fi
-          case "$out" in
-            *"already on the allowlist"*) exit 0 ;;
-          esac
-          sleep 1
-        done
-        echo "nordvpnd did not respond: $out" >&2
-        exit 1
-      '';
-    };
+    modules.services.nordvpn.allowlist.ports = [ { inherit port; } ];
   };
 }

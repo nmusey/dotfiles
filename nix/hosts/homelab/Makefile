@@ -11,9 +11,10 @@
 # SSH_KEY. Anything can be overridden per run, e.g.
 # `make deploy SSH_HOST=otherpi` or `make deploy HOST_IP=homelab.local`.
 #
-# `deploy` and `boot` build on the Pi itself. `deploy-local` and `boot-local`
-# build on this machine instead, which on x86_64 needs
-# `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`.
+# Every deploy first copies the whole nix/ directory to ~/src/<timestamp> on
+# the Pi. `deploy`, `test` and `boot` then build on the Pi from that copy and
+# activate it. Their `-local` variants build on this machine instead, which on
+# x86_64 needs `boot.binfmt.emulatedSystems = [ "aarch64-linux" ];`.
 
 SHELL    := bash
 ENV_FILE ?= .env
@@ -51,9 +52,22 @@ REBUILD := NIX_SSHOPTS="$(SSH_OPTS)" \
            nixos-rebuild --flake $(FLAKE) --target-host $(TARGET) --use-remote-sudo
 # Passed to every scripts/ helper so they connect the same way.
 HELPER_ENV := SSH_OPTS="$(SSH_OPTS)"
+# Copies nix/ to ~/src/<timestamp> on the Pi, leaving the copy's name in
+# $$stamp. Secrets and result links stay behind.
+COPY_SOURCE = stamp=$$(date +%Y-%m-%d-%H-%M-%S) && \
+              echo ">> Copying nix/ to $(TARGET):~/src/$$stamp" && \
+              tar -C "$$(git rev-parse --show-toplevel)/nix" \
+                  --exclude=.env --exclude=proton.conf --exclude=result --exclude='result-*' \
+                  -czf - . | \
+              $(SSH) "mkdir -p src/$$stamp && tar -xzf - -C src/$$stamp"
+# path: rather than a plain path because the copy has no .git and the flake
+# imports ../../common from outside its own directory.
+REMOTE_REBUILD = $(COPY_SOURCE) && \
+                 ssh -t $(SSH_OPTS) $(TARGET) \
+                   "sudo nixos-rebuild $(1) --flake \"path:\$$HOME/src/$$stamp?dir=hosts/homelab\#homelab\""
 
 .DEFAULT_GOAL := help
-.PHONY: help stage build deploy deploy-local test boot boot-local rollback secrets ssh
+.PHONY: help stage push build deploy deploy-local test test-local boot boot-local rollback secrets ssh
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-15s %s\n", $$1, $$2}'
@@ -66,22 +80,28 @@ help: ## List targets
 stage:
 	@git add --intent-to-add "$$(git rev-parse --show-toplevel)/nix"
 
+push: ## Copy nix/ to ~/src/<timestamp> on the Pi without building
+	@$(COPY_SOURCE)
+
 build: stage ## Build the system closure locally (no deploy)
 	nix build $(SYSTEM).toplevel
 
-deploy: stage ## Build on the Pi and switch to it
-	$(REBUILD) --build-host $(TARGET) switch
+deploy: ## Copy nix/ to the Pi, build there, and switch to it
+	@$(call REMOTE_REBUILD,switch)
 
-deploy-local: stage ## Build locally, copy to the Pi, and switch to it
+deploy-local: stage push ## Build locally, copy to the Pi, and switch to it
 	$(REBUILD) switch
 
-test: stage ## Build locally, copy and activate without making it the boot default
+test: ## Copy nix/ to the Pi, build there, and activate it without making it the boot default
+	@$(call REMOTE_REBUILD,test)
+
+test-local: stage push ## Build locally, copy to the Pi, and activate it without making it the boot default
 	$(REBUILD) test
 
-boot: stage ## Build on the Pi and make it the default for the next reboot
-	$(REBUILD) --build-host $(TARGET) boot
+boot: ## Copy nix/ to the Pi, build there, and make it the default for the next reboot
+	@$(call REMOTE_REBUILD,boot)
 
-boot-local: stage ## Build locally, copy to the Pi, and make it the default for the next reboot
+boot-local: stage push ## Build locally, copy to the Pi, and make it the default for the next reboot
 	$(REBUILD) boot
 
 rollback: ## Switch the server back to its previous generation

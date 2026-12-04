@@ -25,7 +25,7 @@ if [ ! -f "$ENV_FILE" ]; then
   exit 1
 fi
 
-SECRET_UNITS=(miniflux.service readeck.service searx-init.service searx.service)
+SECRET_UNITS=(app-secrets.service miniflux.service searx-init.service searx.service)
 
 echo ">> Copying $ENV_FILE to $TARGET:/etc/homelab/homelab.env"
 ssh ${SSH_OPTS:-} "$TARGET" 'sudo mkdir -p /etc/homelab && sudo install -m 600 /dev/stdin /etc/homelab/homelab.env' < "$ENV_FILE"
@@ -39,6 +39,7 @@ else
 fi
 
 echo ">> Restarting services that read secrets"
-ssh ${SSH_OPTS:-} "$TARGET" "sudo systemctl restart ${SECRET_UNITS[*]}"
+ssh ${SSH_OPTS:-} "$TARGET" "sudo systemctl reset-failed && sudo systemctl restart ${SECRET_UNITS[*]} && sudo systemctl start --no-block multi-user.target"
+echo ">> Setup units keep running in the background; follow them with: journalctl -f -u '*-setup'"
 
 echo "Done."

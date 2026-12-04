@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   inputs,
   ...
@@ -34,6 +35,8 @@
       SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0660", GROUP="dialout"
     '';
     networking.modemmanager.enable = false;
+
+    systemd.services.minidlna.wantedBy = lib.mkForce [ ];
 
     networking.firewall.extraCommands = ''
       iptables -A nixos-fw -s 192.168.0.0/24 -p udp -m multiport --sports 8134,54982,48123,39001,44044,59678 -j nixos-fw-accept

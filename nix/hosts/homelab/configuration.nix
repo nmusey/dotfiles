@@ -8,10 +8,17 @@
 {
   imports = [
     ../../common/options.nix
+    ./restart.nix
+    ./storage.nix
   ];
 
   config = {
     networking.hostName = "homelab";
+    networking.nameservers = [
+      "192.168.0.101"
+      "9.9.9.9"
+      "94.140.14.140"
+    ];
     variables.global.username = "nick";
     variables.global.secretsFile = "/etc/homelab/homelab.env";
 
@@ -22,6 +29,7 @@
     modules.services = {
       adguard.enable = true;
       audiobookshelf.enable = true;
+      autopulse.enable = true;
       bazarr.enable = true;
       calibre.enable = true;
       caddy = {
@@ -36,6 +44,10 @@
       homeassistant.enable = true;
       immich.enable = true;
       jellyfin.enable = true;
+      kodi.enable = true;
+      kosync.enable = true;
+      lidarr.enable = true;
+      maintainerr.enable = true;
       miniflux.enable = true;
       musicassistant.enable = true;
       navidrome.enable = true;
@@ -48,7 +60,6 @@
       };
       radarr.enable = true;
       readeck.enable = true;
-      restic.enable = true;
       searxng.enable = true;
       seerr.enable = true;
       sonarr.enable = true;
@@ -71,15 +82,6 @@
       options = [
         "nofail"
         "umask=0077"
-      ];
-    };
-
-    fileSystems."/mnt/backup" = {
-      device = "/dev/disk/by-label/backup";
-      fsType = "ext4";
-      options = [
-        "nofail"
-        "x-systemd.device-timeout=10s"
       ];
     };
 

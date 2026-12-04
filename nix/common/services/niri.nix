@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = {
+  config = lib.mkIf config.modules.services.niri.enable {
     services.xserver.enable = true;
     environment.systemPackages = with pkgs; [
       niri

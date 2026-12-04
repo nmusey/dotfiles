@@ -1,6 +1,21 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.modules.services;
+  setup = import ../lib/setup.nix { inherit config lib pkgs; };
+  needsAuth = lib.any (p: p.auth) (lib.attrValues cfg.caddy.hosts);
+  proxy =
+    p:
+    lib.optionalString p.auth ''
+      basic_auth {
+        "{$ADMIN_USERNAME:locked}" "{$ADMIN_PASSWORD_HASH:$2b$05$locked}"
+      }
+    ''
+    + "reverse_proxy ${p.host}:${toString p.port}";
   acme = cfg.caddy.dnsProvider != null;
   vhost = extraConfig: { inherit extraConfig; } // lib.optionalAttrs acme { useACMEHost = cfg.caddy.domain; };
 in
@@ -18,13 +33,21 @@ in
       };
     };
 
+    modules.services.secrets.enable = lib.mkIf needsAuth true;
+    systemd.services.caddy = lib.mkIf needsAuth {
+      wants = [ "app-secrets.service" ];
+      after = [ "app-secrets.service" ];
+      partOf = [ "app-secrets.service" ];
+      serviceConfig.EnvironmentFile = [ "-${setup.runDir}/caddy.env" ];
+    };
+
     services.caddy = {
       enable = true;
       globalConfig = lib.mkIf (!acme) "local_certs";
       virtualHosts =
         lib.mapAttrs' (
           sub: p:
-          lib.nameValuePair "${sub}.${cfg.caddy.domain}" (vhost "reverse_proxy ${p.host}:${toString p.port}")
+          lib.nameValuePair "${sub}.${cfg.caddy.domain}" (vhost (proxy p))
         ) cfg.caddy.hosts
         // lib.optionalAttrs (cfg.caddy.landingPage != null) {
           "${cfg.caddy.domain}, www.${cfg.caddy.domain}" = vhost ''

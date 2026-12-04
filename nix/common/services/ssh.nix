@@ -20,5 +20,7 @@
       settings.X11Forwarding = true;
       settings.X11DisplayOffset = 10;
     };
+
+    modules.services.nordvpn.allowlist.ports = map (port: { inherit port; }) config.services.openssh.ports;
   };
 }

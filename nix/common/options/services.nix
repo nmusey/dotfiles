@@ -11,6 +11,11 @@
       default = false;
       description = "enable Audiobookshelf audiobook and podcast server";
     };
+    autopulse.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "enable Autopulse, which refreshes Jellyfin when Sonarr and Radarr change files";
+    };
     bazarr.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -73,6 +78,11 @@
                 type = lib.types.port;
                 description = "port the service listens on";
               };
+              auth = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "require the admin credentials, for services without their own login";
+              };
             };
           }
         );
@@ -127,6 +137,40 @@
       default = false;
       description = "enable Jellyfin media server";
     };
+    kodi = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "enable a Kodi tv kiosk under cage with Jellyfin, Navidrome, UPnP casting and HDMI-CEC remote control";
+      };
+      name = lib.mkOption {
+        type = lib.types.str;
+        default = "TV";
+        description = "name the tv shows up as to UPnP casting apps";
+      };
+    };
+    kosync = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "enable the KOReader sync server for reading progress sync";
+      };
+      registration = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "allow new accounts to register on the sync server";
+      };
+    };
+    lidarr.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "enable Lidarr music manager";
+    };
+    maintainerr.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "enable Maintainerr rule-based media cleanup";
+    };
     media = {
       enable = lib.mkOption {
         type = lib.types.bool;
@@ -159,10 +203,37 @@
       default = false;
       description = "enable niri as a window manager";
     };
-    nordvpn.enable = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "enable NordVPN with modifications to make it work";
+    nordvpn = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = "enable NordVPN with modifications to make it work";
+      };
+      allowlist = {
+        ports = lib.mkOption {
+          type = lib.types.listOf (
+            lib.types.submodule {
+              options = {
+                port = lib.mkOption { type = lib.types.port; };
+                protocol = lib.mkOption {
+                  type = lib.types.enum [
+                    "TCP"
+                    "UDP"
+                  ];
+                  default = "TCP";
+                };
+              };
+            }
+          );
+          default = [ ];
+          description = "ports whose traffic bypasses the NordVPN tunnel";
+        };
+        subnets = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "subnets whose traffic bypasses the NordVPN tunnel";
+        };
+      };
     };
     ntfs.enable = lib.mkOption {
       type = lib.types.bool;
@@ -232,6 +303,12 @@
       type = lib.types.bool;
       default = false;
       description = "enable SearXNG metasearch";
+    };
+    secrets.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      internal = true;
+      description = "derive admin credentials and api keys from the secrets file for service setup units";
     };
     seerr.enable = lib.mkOption {
       type = lib.types.bool;
@@ -308,6 +385,7 @@
   imports = [
     ../services/adguard.nix
     ../services/audiobookshelf.nix
+    ../services/autopulse.nix
     ../services/bazarr.nix
     ../services/bluetooth.nix
     ../services/caddy.nix
@@ -320,6 +398,10 @@
     ../services/i3.nix
     ../services/immich.nix
     ../services/jellyfin.nix
+    ../services/kodi.nix
+    ../services/kosync.nix
+    ../services/lidarr.nix
+    ../services/maintainerr.nix
     ../services/media.nix
     ../services/miniflux.nix
     ../services/musicassistant.nix
@@ -336,6 +418,7 @@
     ../services/readeck.nix
     ../services/restic.nix
     ../services/searxng.nix
+    ../services/secrets.nix
     ../services/seerr.nix
     ../services/sonarr.nix
     ../services/ssh.nix

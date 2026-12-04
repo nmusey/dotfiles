@@ -1,10 +1,32 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.modules.services;
+  setup = import ../lib/setup.nix { inherit config lib pkgs; };
   port = 3002;
+  setUsers = pkgs.writeShellScript "adguardhome-set-users" ''
+    hash=${setup.runDir}/admin-password-bcrypt
+    conf=$STATE_DIRECTORY/AdGuardHome.yaml
+    [ -s "$hash" ] || exit 0
+    name=$(cat ${setup.runDir}/admin-username) password=$(cat "$hash") \
+      ${lib.getExe pkgs.yq-go} '.users = [{"name": strenv(name), "password": strenv(password)}]' "$conf" > "$conf.users"
+    cat "$conf.users" > "$conf"
+    rm "$conf.users"
+  '';
 in
 {
   config = lib.mkIf cfg.adguard.enable {
+    modules.services.secrets.enable = true;
+    systemd.services.adguardhome = {
+      wants = [ "app-secrets.service" ];
+      after = [ "app-secrets.service" ];
+      serviceConfig.ExecStartPre = lib.mkAfter [ "+${setUsers}" ];
+    };
+
     services.adguardhome = {
       enable = true;
       settings = {
@@ -24,11 +46,17 @@ in
         filtering = {
           protection_enabled = true;
           filtering_enabled = true;
-          rewrites = map (domain: {
-            inherit domain;
-            answer = cfg.caddy.address;
-            enabled = true;
-          }) [ cfg.caddy.domain "*.${cfg.caddy.domain}" ];
+          rewrites =
+            map
+              (domain: {
+                inherit domain;
+                answer = cfg.caddy.address;
+                enabled = true;
+              })
+              [
+                cfg.caddy.domain
+                "*.${cfg.caddy.domain}"
+              ];
         };
         filters = [
           {

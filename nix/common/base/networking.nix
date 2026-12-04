@@ -15,12 +15,6 @@
       };
 
       wireless.enable = true;
-      nameservers = [
-        "192.168.0.101"
-        "9.9.9.9"
-        "94.140.14.140"
-      ];
-
     };
 
     boot.kernelModules = [ "iwlwifi" ];

@@ -30,10 +30,13 @@
         progress
         file
         unrar
+        dig
         (mpv.override { scripts = [ mpvScripts.mpris ]; })
         (pkgs.ffmpeg-full.override { withUnfree = true; })
       ];
     };
+
+    users.groups.srv = { };
 
     services.flatpak.enable = true;
 

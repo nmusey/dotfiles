@@ -6,6 +6,7 @@
 }:
 let
   hass = config.services.home-assistant;
+  setup = import ../lib/setup.nix { inherit config lib pkgs; };
   proxy = {
     use_x_forwarded_for = true;
     trusted_proxies = [ "127.0.0.1/32" ];
@@ -31,62 +32,87 @@ let
   };
 in
 {
-  config = lib.mkIf config.modules.services.homeassistant.enable {
-    services.home-assistant = {
-      enable = true;
-      extraComponents = [
-        "default_config"
-        "esphome"
-        "homekit"
-        "homekit_controller"
-        "isal"
-        "met"
-        "music_assistant"
-        "radio_browser"
-      ];
-      config = {
-        default_config = { };
-        homeassistant = {
-          name = "Home";
-          unit_system = "metric";
-          time_zone = config.time.timeZone;
+  config = lib.mkIf config.modules.services.homeassistant.enable (
+    lib.mkMerge [
+      {
+        services.home-assistant = {
+          enable = true;
+          extraComponents = [
+            "default_config"
+            "esphome"
+            "homekit"
+            "homekit_controller"
+            "isal"
+            "met"
+            "music_assistant"
+            "radio_browser"
+          ];
+          config = {
+            default_config = { };
+            homeassistant = {
+              name = "Home";
+              unit_system = "metric";
+              time_zone = config.time.timeZone;
+            };
+            homekit = { };
+            "automation ui" = "!include automations.yaml";
+            "scene ui" = "!include scenes.yaml";
+            "script ui" = "!include scripts.yaml";
+          };
         };
-        homekit = { };
-        "automation ui" = "!include automations.yaml";
-        "scene ui" = "!include scenes.yaml";
-        "script ui" = "!include scripts.yaml";
-      };
-    };
 
-    systemd.services.home-assistant.preStart = lib.mkAfter ''
-      store=${hass.configDir}/.storage/http
-      mkdir -p "$(dirname "$store")"
-      [ -f "$store" ] || echo '${builtins.toJSON defaultHttpStore}' > "$store"
-      ${lib.getExe pkgs.jq} --argjson proxy '${builtins.toJSON proxy}' '
-        .data.stable += $proxy + {created_at: (.data.stable.created_at // (now | todate))}
-        | if .data.pending then .data.pending += $proxy else . end
-      ' "$store" > "$store.tmp"
-      chmod 600 "$store.tmp"
-      mv "$store.tmp" "$store"
-    '';
+        systemd.services.home-assistant.preStart = lib.mkAfter ''
+          store=${hass.configDir}/.storage/http
+          mkdir -p "$(dirname "$store")"
+          [ -f "$store" ] || echo '${builtins.toJSON defaultHttpStore}' > "$store"
+          ${lib.getExe pkgs.jq} --argjson proxy '${builtins.toJSON proxy}' '
+            .data.stable += $proxy + {created_at: (.data.stable.created_at // (now | todate))}
+            | if .data.pending then .data.pending += $proxy else . end
+          ' "$store" > "$store.tmp"
+          chmod 600 "$store.tmp"
+          mv "$store.tmp" "$store"
+        '';
 
-    systemd.tmpfiles.rules = map (f: "f ${hass.configDir}/${f} 0644 hass hass -") [
-      "automations.yaml"
-      "scenes.yaml"
-      "scripts.yaml"
-    ];
+        systemd.tmpfiles.rules = map (f: "f ${hass.configDir}/${f} 0644 hass hass -") [
+          "automations.yaml"
+          "scenes.yaml"
+          "scripts.yaml"
+        ];
 
-    networking.firewall = {
-      allowedTCPPorts = [ 8123 ];
-      allowedTCPPortRanges = [
-        {
-          from = 21063;
-          to = 21070;
-        }
-      ];
-      allowedUDPPorts = [ 5353 ];
-    };
+        networking.firewall = {
+          allowedTCPPorts = [ 8123 ];
+          allowedTCPPortRanges = [
+            {
+              from = 21063;
+              to = 21070;
+            }
+          ];
+          allowedUDPPorts = [ 5353 ];
+        };
 
-    modules.services.caddy.hosts.ha.port = 8123;
-  };
+        modules.services.caddy.hosts.ha.port = 8123;
+      }
+      (setup.mkSetup "home-assistant" {
+        script = ''
+          h=http://127.0.0.1:8123
+          client=$h/
+          wait_http "$h/api/onboarding"
+          if [ "$(curl -s -o /dev/null -w '%{http_code}' "$h/api/onboarding")" = 404 ] \
+            || json "$h/api/onboarding" | jq -e 'any(.[]; .step == "user" and .done)' >/dev/null; then
+            exit 0
+          fi
+
+          code=$(json -X POST "$h/api/onboarding/users" --data "$(jq -n \
+            --arg n "$ADMIN_USERNAME" --arg p "$ADMIN_PASSWORD" --arg c "$client" \
+            '{name: $n, username: ($n | ascii_downcase), password: $p, client_id: $c, language: "en"}')" | jq -r .auth_code)
+          token=$(curl -fsS -X POST "$h/auth/token" -d grant_type=authorization_code -d "code=$code" -d "client_id=$client" | jq -r .access_token)
+          bearer="Authorization: Bearer $token"
+          json -X POST -H "$bearer" "$h/api/onboarding/core_config" -o /dev/null
+          json -X POST -H "$bearer" "$h/api/onboarding/analytics" -o /dev/null
+          json -X POST -H "$bearer" "$h/api/onboarding/integration" -o /dev/null \
+            --data "$(jq -n --arg c "$client" '{client_id: $c, redirect_uri: ($c + "?auth_callback=1")}')"
+        '';
+      })
+    ]
+  );
 }
