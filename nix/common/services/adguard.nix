@@ -34,6 +34,7 @@ in
         dns = {
           bind_hosts = [ "0.0.0.0" ];
           port = 53;
+          ratelimit = 0;
           upstream_dns = [
             "https://dns.quad9.net/dns-query"
             "https://dns.adguard-dns.com/dns-query"

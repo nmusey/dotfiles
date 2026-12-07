@@ -52,6 +52,7 @@ REBUILD := NIX_SSHOPTS="$(SSH_OPTS)" \
            nixos-rebuild --flake $(FLAKE) --target-host $(TARGET) --use-remote-sudo
 # Passed to every scripts/ helper so they connect the same way.
 HELPER_ENV := SSH_OPTS="$(SSH_OPTS)"
+MOONLIGHT_HOST ?= tower
 # Copies nix/ to ~/src/<timestamp> on the Pi, leaving the copy's name in
 # $$stamp. Secrets and result links stay behind.
 COPY_SOURCE = stamp=$$(date +%Y-%m-%d-%H-%M-%S) && \
@@ -67,7 +68,7 @@ REMOTE_REBUILD = $(COPY_SOURCE) && \
                    "sudo nixos-rebuild $(1) --flake \"path:\$$HOME/src/$$stamp?dir=hosts/homelab\#homelab\""
 
 .DEFAULT_GOAL := help
-.PHONY: help stage push build deploy deploy-local test test-local boot boot-local rollback secrets ssh
+.PHONY: help stage push build deploy deploy-local test test-local boot boot-local rollback secrets ssh service-list pair-moonlight
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-15s %s\n", $$1, $$2}'
@@ -112,3 +113,11 @@ secrets: ## Upload .env (and proton.conf) to the server and restart everything t
 
 ssh: ## Open a shell on the server
 	$(SSH)
+
+service-list: ## Show whether each service in services.nix is running on the server
+	@$(HELPER_ENV) scripts/service-list.sh $(TARGET)
+
+pair-moonlight: ## Pair the TV's Moonlight with Sunshine on MOONLIGHT_HOST (enter the PIN in Sunshine's web UI)
+	@pin=$$(printf '%04d' $$((RANDOM % 10000))); \
+	echo ">> On tower, open https://localhost:47990/pin and enter PIN $$pin"; \
+	$(SSH) "sudo -u kodi -H env QT_QPA_PLATFORM=offscreen moonlight pair $(MOONLIGHT_HOST) --pin $$pin"

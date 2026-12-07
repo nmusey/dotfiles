@@ -60,6 +60,8 @@ in
       "qbittorrent"
       "audiobookshelf"
       "navidrome"
+      "podman-aurral"
+      "podman-droppedneedle"
     ])
     (needs "srv-Photos.mount" [ "/srv/Photos" ] [ "immich-server" ])
     (needs "srv.mount" [ "/srv/Documents" ] [

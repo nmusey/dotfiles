@@ -54,6 +54,9 @@ in
             root * ${cfg.caddy.landingPage}
             file_server
           '';
+        }
+        // lib.optionalAttrs (cfg.caddy.ipHost != null) {
+          "http://${cfg.caddy.address}".extraConfig = proxy cfg.caddy.hosts.${cfg.caddy.ipHost};
         };
     };
 

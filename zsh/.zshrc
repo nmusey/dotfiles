@@ -121,3 +121,7 @@ if command -v go &> /dev/null; then
     export PATH=$PATH:~/.go/bin
 fi
 
+if command -v fastfetch &> /dev/null; then
+    alias fetch='fastfetch'
+fi
+

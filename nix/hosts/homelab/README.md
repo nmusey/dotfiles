@@ -59,7 +59,10 @@ Then, once:
   in the arrs, Autopulse, Maintainerr, qBittorrent, Bazarr, AdGuard, Forgejo, Paperless, Readeck,
   Calibre-Web, Syncthing and kosync. Jellyfin, Seerr, Immich, Navidrome,
   Audiobookshelf, Home Assistant, Music Assistant and Miniflux only use it to
-  create the first account, so change it in their UIs too.
+  create the first account, so change it in their UIs too. Aurral and
+  DroppedNeedle are not set up automatically: create their admin account and
+  connect Lidarr, Navidrome and download clients in their UIs. Both write into
+  the shared music folder.
 
 ## Updating
 
@@ -73,6 +76,10 @@ Then, once:
 | Check that it builds, no deploy | `make build` |
 | Pull newer packages | `nix flake update`, then `make deploy` |
 | Copy the source to the Pi without building | `make push` |
+| See which services are running | `make service-list` |
+
+`services.nix` lists the units that `make service-list` reports on and that
+`restart.nix` keeps restarting. Add a service there when you enable one.
 
 ### Source on the Pi
 

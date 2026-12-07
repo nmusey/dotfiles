@@ -11,6 +11,11 @@
       default = false;
       description = "enable Audiobookshelf audiobook and podcast server";
     };
+    aurral.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "enable Aurral music discovery, playlist imports and requests";
+    };
     autopulse.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -53,6 +58,12 @@
         type = lib.types.str;
         default = "127.0.0.1";
         description = "lan address that the domain and its subdomains resolve to";
+      };
+      ipHost = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        example = "adguard";
+        description = "name of a proxied host to also serve over plain http at the bare address, reachable without dns";
       };
       dnsProvider = lib.mkOption {
         type = lib.types.nullOr lib.types.str;
@@ -99,6 +110,11 @@
       type = lib.types.bool;
       default = false;
       description = "enable Docker and related tools";
+    };
+    droppedneedle.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "enable DroppedNeedle music requests, discovery and playback, formerly MusicSeerr";
     };
     forgejo.enable = lib.mkOption {
       type = lib.types.bool;
@@ -147,6 +163,22 @@
         type = lib.types.str;
         default = "TV";
         description = "name the tv shows up as to UPnP casting apps";
+      };
+      moonlight = {
+        host = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          example = "tower";
+          description = "Sunshine host the tv streams games from with Moonlight; also enables bluetooth controller pairing from the Kodi menu";
+        };
+        apps = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = {
+            steam = "Steam Big Picture";
+            retro = "Retro";
+          };
+          description = "Sunshine apps to stream, each shown as a Kodi favourite; keys name the moonlight-tv@ unit instance, values are the Sunshine app names";
+        };
       };
     };
     kosync = {
@@ -325,6 +357,11 @@
       default = true;
       description = "enable ssh hosting";
     };
+    sunshine.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "enable Sunshine to stream the desktop and Steam Big Picture to Moonlight clients";
+    };
     sync.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -385,6 +422,7 @@
   imports = [
     ../services/adguard.nix
     ../services/audiobookshelf.nix
+    ../services/aurral.nix
     ../services/autopulse.nix
     ../services/bazarr.nix
     ../services/bluetooth.nix
@@ -392,6 +430,7 @@
     ../services/calibre.nix
     ../services/dlna.nix
     ../services/docker.nix
+    ../services/droppedneedle.nix
     ../services/forgejo.nix
     ../services/homeassistant.nix
     ../services/hyprland.nix
@@ -421,6 +460,7 @@
     ../services/secrets.nix
     ../services/seerr.nix
     ../services/sonarr.nix
+    ../services/sunshine.nix
     ../services/ssh.nix
     ../services/sync.nix
     ../services/tailscale.nix

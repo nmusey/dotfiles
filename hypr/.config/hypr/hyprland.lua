@@ -249,6 +249,20 @@ hl.workspace_rule({ workspace = "1", monitor = primary_monitor, default = true }
 hl.workspace_rule({ workspace = "9", monitor = primary_monitor })
 hl.workspace_rule({ workspace = "10", monitor = secondary_monitor, default = true })
 
+hl.window_rule({
+    name  = "stream-emulators",
+    match = { class = "(?i).*(es-de|es_de|retroarch|dolphin-emu|pcsx2|ppsspp).*" },
+    workspace  = "10",
+    fullscreen = true,
+})
+
+hl.window_rule({
+    name  = "stream-steam-big-picture",
+    match = { class = "^steam$", title = "^Steam Big Picture Mode$" },
+    workspace  = "10",
+    fullscreen = true,
+})
+
 hl.on("hyprland.start", function()
     hl.exec_cmd("xrandr --output " .. primary_monitor .. " --primary")
     hl.exec_cmd("wal -c && wal -i ~/.cache/wallpaper/current.jpg")

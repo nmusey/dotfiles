@@ -10,6 +10,7 @@
     ../../common/options.nix
     ./restart.nix
     ./storage.nix
+    ./ssd-watch.nix
   ];
 
   config = {
@@ -29,22 +30,28 @@
     modules.services = {
       adguard.enable = true;
       audiobookshelf.enable = true;
+      aurral.enable = true;
       autopulse.enable = true;
       bazarr.enable = true;
       calibre.enable = true;
       caddy = {
         enable = true;
         address = "192.168.0.101";
+        ipHost = "adguard";
         domain = "musey.casa";
         dnsProvider = "namecheap";
         landingPage = ./static;
       };
       docker.enable = false;
+      droppedneedle.enable = true;
       forgejo.enable = true;
       homeassistant.enable = true;
       immich.enable = true;
       jellyfin.enable = true;
-      kodi.enable = true;
+      kodi = {
+        enable = true;
+        moonlight.host = "tower";
+      };
       kosync.enable = true;
       lidarr.enable = true;
       maintainerr.enable = true;

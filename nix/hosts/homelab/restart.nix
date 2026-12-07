@@ -1,39 +1,6 @@
 { lib, ... }:
 let
-  keepRunning = [
-    "adguardhome"
-    "audiobookshelf"
-    "bazarr"
-    "caddy"
-    "cage-tty1"
-    "calibre-web"
-    "forgejo"
-    "home-assistant"
-    "immich-server"
-    "jellyfin"
-    "lidarr"
-    "miniflux"
-    "music-assistant"
-    "navidrome"
-    "paperless-consumer"
-    "paperless-scheduler"
-    "paperless-task-queue"
-    "paperless-web"
-    "podman-autopulse"
-    "podman-kosync"
-    "podman-maintainerr"
-    "postgresql"
-    "prowlarr"
-    "qbittorrent"
-    "radarr"
-    "readeck"
-    "redis-shared"
-    "searx"
-    "seerr"
-    "sonarr"
-    "syncthing"
-    "tailscaled"
-  ];
+  keepRunning = import ./services.nix;
   restart = policy: {
     unitConfig.StartLimitIntervalSec = lib.mkForce 0;
     serviceConfig = {

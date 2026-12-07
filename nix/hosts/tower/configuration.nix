@@ -16,6 +16,27 @@
 
     presets.personal = true; 
     modules.base.nvidia.enable = true;
+    modules.services.sunshine.enable = true;
+    services.sunshine.settings.output_name = 1;
+    services.avahi.settings.server.allow-interfaces = [ "enp38s0" ];
+
+    environment.systemPackages = with pkgs; [
+      es-de
+      (retroarch.withCores (
+        c: with c; [
+          nestopia
+          snes9x
+          genesis-plus-gx
+          mgba
+          mupen64plus
+          beetle-psx-hw
+        ]
+      ))
+      dolphin-emu
+      pcsx2
+      ppsspp
+    ];
+    environment.pathsToLink = [ "/lib/retroarch" ];
     services.tailscale.extraSetFlags = [ "--accept-routes" ];
 
     boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
