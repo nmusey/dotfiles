@@ -9,7 +9,6 @@ let
   cfg = config.modules.services;
   setup = import ../lib/setup.nix { inherit config lib pkgs; };
   user = config.users.users.kodi;
-  hdmi = "vc4hdmi0";
   rendererPort = 1580;
 
   kodiPkgs = pkgs.kodi-wayland.packages;
@@ -24,10 +23,45 @@ let
       hash = "sha256-tVrjRuTpVDIrZn+2gggYmwGaVrfX7OodksZsAs+TJcY=";
     };
   };
-  addons = kodiPkgs.requiredKodiAddons [
-    kodiPkgs.jellyfin
-    subsonic
+  mirrorAddon =
+    namespace: version: hash: extra:
+    kodiPkgs.buildKodiAddon (
+      {
+        pname = namespace;
+        inherit namespace version;
+        src = pkgs.fetchzip {
+          url = "https://mirrors.kodi.tv/addons/omega/${namespace}/${namespace}-${version}.zip";
+          inherit hash;
+        };
+      }
+      // extra
+    );
+  pythonModule = { passthru.pythonPath = "lib"; };
+  skin = "skin.amber";
+  amber = [
+    (mirrorAddon skin "3.99.02" "sha256-b+RQ8PT3yIvOvHTZq7D6QpAXnOCX4csLT+SfTtvB7dc=" { })
+    (mirrorAddon "script.favourites" "8.1.2" "sha256-BMO2CzCYJNWCKt7U1G3Y2clKQld3mTQM70x4w73Oo/A=" { })
+    (mirrorAddon "resource.uisounds.amber" "1.0.0"
+      "sha256-mq5xChJc+NF3sAQH1GBPVBZo27i9JOfsnKLLwiGrSMM="
+      { }
+    )
+    (mirrorAddon "script.skinshortcuts" "2.0.3" "sha256-XtZ42ng3mEqsN1Vi07Tryzsgk1LgVhfIUE7hW3AHVEY=" { })
+    (mirrorAddon "script.module.unidecode" "1.3.6"
+      "sha256-pJrEhB2I6z8+hnWsp1m7YBJO8FE5Iw6CJrIXdlOETKY="
+      pythonModule
+    )
+    (mirrorAddon "script.module.simpleeval" "0.9.13"
+      "sha256-mV6EHWkBSBD2JE0skH3ETQoUmH3zf95+uxrKn+c9bJg="
+      pythonModule
+    )
   ];
+  addons = kodiPkgs.requiredKodiAddons (
+    [
+      kodiPkgs.jellyfin
+      subsonic
+    ]
+    ++ amber
+  );
   kodiEnv = pkgs.kodi-wayland.withPackages (_: addons);
   manifestEntries = lib.concatMapStrings (a: "<addon>${a.namespace}</addon>") (
     lib.filter (a: a ? namespace) addons
@@ -50,6 +84,20 @@ let
   bluetoothctl = "${pkgs.bluez}/bin/bluetoothctl";
 
   systemctl = "${config.systemd.package}/bin/systemctl";
+  launchGame =
+    id:
+    pkgs.writeShellScript "moonlight-launch-${id}" ''
+      exec ${systemctl} --no-block start ${lib.escapeShellArg "moonlight-tv@${id}.service"}
+    '';
+
+  stopCage = pkgs.writeShellScript "cage-stop" ''
+    kill -TERM "$MAINPID" 2>/dev/null || exit 0
+    for _ in $(${pkgs.coreutils}/bin/seq 20); do
+      kill -0 "$MAINPID" 2>/dev/null || exit 0
+      ${pkgs.coreutils}/bin/sleep 0.25
+    done
+    kill -KILL "$MAINPID" 2>/dev/null || true
+  '';
 
   streamGames = pkgs.writeShellScript "moonlight-tv" ''
     case "$1" in
@@ -70,7 +118,7 @@ let
       stream ${lib.escapeShellArg moonlight.host} "$app"
   '';
 
-  pairController = pkgs.writeText "pair-controller.py" ''
+  pairBluetooth = pkgs.writeText "pair-bluetooth.py" ''
     import re
     import subprocess
     import time
@@ -79,8 +127,13 @@ let
 
     BT = "${bluetoothctl}"
     WINDOW = 45
-    TITLE = "Pair controller"
-    NAMES = re.compile(r"controller|gamepad|joy-?con|xbox|dualsense|dualshock|8bitdo", re.I)
+    TITLE = "Pair Bluetooth device"
+    HINT = "Put the controller or headphones in pairing mode"
+    ICONS = {"input-gaming", "audio-headset", "audio-headphones", "audio-card"}
+    NAMES = re.compile(
+        r"controller|gamepad|joy-?con|xbox|dualsense|dualshock|8bitdo|headphone|headset|buds|airpods",
+        re.I,
+    )
 
 
     def ctl(*args, timeout=10):
@@ -99,7 +152,7 @@ let
         seen = set()
         start = time.time()
         while time.time() - start < WINDOW and not progress.iscanceled():
-            progress.update(int(100 * (time.time() - start) / WINDOW), "Hold the controller's pairing button")
+            progress.update(int(100 * (time.time() - start) / WINDOW), HINT)
             for mac in re.findall(r"^Device (\S+)", ctl("devices"), re.M):
                 if mac in seen:
                     continue
@@ -107,7 +160,7 @@ let
                 name = fields.get("Name")
                 if fields.get("Paired") == "yes":
                     seen.add(mac)
-                elif fields.get("Icon") == "input-gaming" or (name and NAMES.search(name)):
+                elif fields.get("Icon") in ICONS or (name and NAMES.search(name)):
                     return mac, name or mac
                 elif name:
                     seen.add(mac)
@@ -118,7 +171,7 @@ let
     def main():
         dialog = xbmcgui.Dialog()
         progress = xbmcgui.DialogProgress()
-        progress.create(TITLE, "Hold the controller's pairing button")
+        progress.create(TITLE, HINT)
         ctl("power", "on")
         scan = subprocess.Popen(
             [BT, "--timeout", str(WINDOW), "scan", "on"],
@@ -135,7 +188,7 @@ let
             cancelled = progress.iscanceled()
             progress.close()
             if not cancelled:
-                dialog.ok(TITLE, "No controller found. Put it in pairing mode and try again.")
+                dialog.ok(TITLE, "No device found. Put it in pairing mode and try again.")
             return
 
         mac, name = found
@@ -164,10 +217,10 @@ let
     ${lib.optionalString gaming ''
 ${lib.concatStrings (
         lib.mapAttrsToList (id: app: ''
-          <favourite name="${lib.escapeXML app}" thumb="DefaultAddonGame.png">System.Exec(${systemctl} --no-block start moonlight-tv@${id}.service)</favourite>
+          <favourite name="${lib.escapeXML app}" thumb="DefaultAddonGame.png">System.Exec(${launchGame id})</favourite>
         '') moonlight.apps
-      )}    <favourite name="Pair controller" thumb="DefaultAddonPeripheral.png">RunScript(${pairController})</favourite>
-    ''}</favourites>
+      )}''}    <favourite name="Pair Bluetooth device" thumb="DefaultAddonPeripheral.png">RunScript(${pairBluetooth})</favourite>
+    </favourites>
   '';
   guisettings = {
     "lookandfeel.startupwindow" = "10060";
@@ -176,7 +229,8 @@ ${lib.concatStrings (
     "services.upnp" = "true";
     "services.upnpserver" = "false";
     "services.upnprenderer" = "true";
-    "audiooutput.audiodevice" = "ALSA:hdmi:CARD=${hdmi},DEV=0";
+    "lookandfeel.skin" = skin;
+    "audiooutput.audiodevice" = "PULSE:Default";
   };
 in
 {
@@ -198,7 +252,10 @@ in
           enable = true;
           user = "kodi";
           program = "${kodi}/bin/kodi-standalone";
-          environment.WLR_LIBINPUT_NO_DEVICES = "1";
+          environment = {
+            WLR_LIBINPUT_NO_DEVICES = "1";
+            KODI_AE_SINK = "PULSE";
+          };
         };
 
         systemd.services."cage-tty1" = {
@@ -206,6 +263,8 @@ in
           wants = [ "network-online.target" ];
           serviceConfig = {
             Restart = "always";
+            ExecStop = stopCage;
+            SuccessExitStatus = "SIGKILL";
             TimeoutStopSec = "10s";
           };
         };
@@ -291,9 +350,11 @@ in
         };
 
         hardware.graphics.enable = true;
-        environment.systemPackages = [ pkgs.libcec ];
-      }
-      (lib.mkIf gaming {
+        environment.systemPackages = [
+          pkgs.libcec
+          pkgs.pulseaudio
+        ];
+
         hardware.bluetooth = {
           enable = true;
           powerOnBoot = true;
@@ -302,6 +363,30 @@ in
             JustWorksRepairing = "always";
           };
         };
+
+        security.rtkit.enable = true;
+        services.pipewire = {
+          enable = true;
+          alsa.enable = true;
+          pulse.enable = true;
+          wireplumber = {
+            enable = true;
+            extraConfig."51-bluetooth-first"."monitor.bluez.rules" = [
+              {
+                matches = [
+                  { "node.name" = "~bluez_output.*"; }
+                  { "node.name" = "~bluez_input.*"; }
+                ];
+                actions.update-props = {
+                  "priority.driver" = 3000;
+                  "priority.session" = 3000;
+                };
+              }
+            ];
+          };
+        };
+      }
+      (lib.mkIf gaming {
         environment.systemPackages = [ pkgs.moonlight-qt ];
 
         systemd.services."moonlight-tv@" = {
@@ -318,8 +403,7 @@ in
           restartIfChanged = false;
           environment = {
             QT_QPA_PLATFORM = "eglfs";
-            SDL_AUDIODRIVER = "alsa";
-            AUDIODEV = "hdmi:CARD=${hdmi},DEV=0";
+            SDL_AUDIODRIVER = "pulseaudio";
           };
           serviceConfig = {
             ExecStart = "${streamGames} %i";
@@ -393,9 +477,12 @@ in
       })
       (lib.optionalAttrs (options.hardware ? raspberry-pi) {
         boot.kernelParams = [ "video=HDMI-A-1:1920x1080@60" ];
+        systemd.services.bluetooth.serviceConfig.ExecStartPost = [
+          "-${pkgs.bluez}/bin/hcitool -i hci0 cmd 0x3f 0x01c 0x01 0x02 0x00 0x01 0x01"
+        ];
         hardware.raspberry-pi.configtxt = {
           settings.all.hdmi_enable_4kp60 = true;
-          deviceTreeOverlays.all = [ { vc4-kms-v3d.cma-256 = true; } ];
+          deviceTreeOverlays.all = [ { vc4-kms-v3d.cma-512 = true; } ];
         };
       })
     ]

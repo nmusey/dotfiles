@@ -71,6 +71,15 @@ in
           ' "$store" > "$store.tmp"
           chmod 600 "$store.tmp"
           mv "$store.tmp" "$store"
+
+          entries=${hass.configDir}/.storage/core.config_entries
+          if [ -f "$entries" ]; then
+            ${lib.getExe pkgs.jq} '
+              .data.entries |= map(if .domain == "bluetooth" then .disabled_by = "user" else . end)
+            ' "$entries" > "$entries.tmp"
+            chmod 600 "$entries.tmp"
+            mv "$entries.tmp" "$entries"
+          fi
         '';
 
         systemd.tmpfiles.rules = map (f: "f ${hass.configDir}/${f} 0644 hass hass -") [

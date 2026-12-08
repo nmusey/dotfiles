@@ -111,6 +111,10 @@
       };
     };
     boot.supportedFilesystems.zfs = false;
+    systemd.coredump.settings.Coredump = {
+      Storage = "none";
+      ProcessSizeMax = 0;
+    };
 
     nixpkgs.overlays = [
       (

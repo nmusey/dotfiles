@@ -12,6 +12,7 @@
 
     services.ollama = {
       enable = true;
+      package = if config.modules.base.nvidia.enable then pkgs.ollama-cuda else pkgs.ollama;
     };
   };
 }

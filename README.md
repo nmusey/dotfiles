@@ -44,6 +44,12 @@ stow bin ghostty git nvim ripgrep tmux zsh
 stow fastfetch fuzzel hypr mako quickshell waybar
 ```
 
+**Linux Game Emulation Programs**
+```sh
+stow -t ~ es-de
+```
+
+
 ## Installed and Configured Programs
 These are the configured programs, many other programs are installed and setup in other ways. 
 Due to the changing nature of this repository and how programs come and go with different needs, these will remain largely undocumented. 
