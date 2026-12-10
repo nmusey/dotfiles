@@ -5,7 +5,7 @@
   ...
 }:
 {
-  config = lib.mkIf config.modules.services.vr.enable {
+  config = lib.mkIf config.modules.services.alvr.enable {
     # Unfree packages are required - ensure they are enabled.
     # Ensure config.modules.base.nvidia.enable = true as well if using NVidia GPU
 

@@ -44,6 +44,6 @@
         modules.services.tailscale.enable = lib.mkDefault false;
         modules.services.wayvnc.enable = lib.mkDefault false;
         modules.services.wivrn.enable = lib.mkDefault false;
-        modules.services.vr.enable = lib.mkDefault false;
+        modules.services.alvr.enable = lib.mkDefault false;
     };
 }

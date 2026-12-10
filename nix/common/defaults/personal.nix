@@ -44,8 +44,8 @@
         modules.services.sync.enable = lib.mkDefault true;
         modules.services.tailscale.enable = lib.mkDefault true;
         modules.services.wayvnc.enable = lib.mkDefault true;
-        modules.services.wivrn.enable = lib.mkDefault false;
-        modules.services.vr.enable = lib.mkDefault false;
+        modules.services.wivrn.enable = lib.mkDefault true;
+        modules.services.alvr.enable = lib.mkDefault true;
         modules.services.vm.enable = lib.mkDefault true;
     };
 }

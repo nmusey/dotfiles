@@ -18,6 +18,10 @@
       notify_interval = 1;
     };
 
+    systemd.services.minidlna.preStart = ''
+      rm -rf /var/cache/minidlna/*
+    '';
+
     users.users.minidlna = {
       extraGroups = [
         "wheel"

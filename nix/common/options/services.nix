@@ -385,7 +385,7 @@
       default = false;
       description = "enable the shared Valkey cache";
     };
-    vr.enable = lib.mkOption {
+    alvr.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
       description = "enable ALVR";
