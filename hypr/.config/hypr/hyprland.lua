@@ -283,4 +283,4 @@ hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark
 hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme 'adw-gtk3'")
 
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
-hl.env("HYPRSHOT_DIR", "~/Pictures/Screenshots")
+hl.env("HYPRSHOT_DIR", os.getenv("HOME") .. "/Pictures/Screenshots")
