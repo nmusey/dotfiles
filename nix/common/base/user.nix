@@ -32,7 +32,7 @@
         unrar
         dig
         (mpv.override { scripts = [ mpvScripts.mpris ]; })
-        (pkgs.ffmpeg-full.override { withUnfree = true; })
+        (if stdenv.hostPlatform.isx86_64 then ffmpeg-full.override { withUnfree = true; } else ffmpeg-full)
       ];
     };
 
@@ -41,7 +41,7 @@
     services.flatpak.enable = true;
 
     systemd.tmpfiles.rules = [
-        "d /srv 0755 ${config.variables.global.username} srv -"
+      "d /srv 0755 ${config.variables.global.username} srv -"
     ];
   };
 }

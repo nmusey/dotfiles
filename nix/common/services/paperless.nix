@@ -22,7 +22,6 @@ in
             environmentFile = "${setup.runDir}/paperless.env";
             settings = {
               PAPERLESS_URL = "https://docs.${cfg.caddy.domain}";
-              PAPERLESS_OCR_LANGUAGE = "eng";
               PAPERLESS_REDIS = lib.mkIf cfg.valkey.enable "unix://${redis.unixSocket}?db=1";
             };
           };
